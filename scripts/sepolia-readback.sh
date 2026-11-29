@@ -8,7 +8,7 @@
 #
 # Prints: the block timestamps of the phase boundaries, the cases (header, clock, decisive finding, round 1, ruling,
 # enactment of the refund), the ERC-8436 issue and its result, the escrow's record of the calls, the balances of the
-# six accounts and, for a revision-5 or revision-6 record, the bindings, the attestation tallies and the refusals
+# six accounts and, for a revision-5 or revision-7 record, the bindings, the attestation tallies and the refusals
 # re-checked against the chain (eth_call, nothing is sent); a revision-7 record adds the two cases decided at expiry.
 # Read-only; needs cast and python3; no key.
 set -euo pipefail

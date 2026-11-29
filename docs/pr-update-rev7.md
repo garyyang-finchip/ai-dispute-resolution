@@ -1,6 +1,6 @@
 # Pull request: Update ERC-8471 (revision 7)
 
-*Text for the ethereum/ERCs update pull request of revision 7. Branch `update-erc-8471-rev7` of the author's fork, cut from `ethereum/ERCs` master after revision 6 was merged (ethereum/ERCs#2221); it changes `ERCS/erc-8471.md` and five files under `assets/erc-8471/contracts/` (the files of `ercs-pr-package/` that differ from master), and nothing else.*
+*Text for the ethereum/ERCs update pull request of revision 7, opened as [ethereum/ERCs#2245](https://github.com/ethereum/ERCs/pull/2245) and merged by the review bot on 2026-11-29. Branch `update-erc-8471-rev7` of the author's fork, cut from `ethereum/ERCs` master after revision 6 was merged (ethereum/ERCs#2221); it changes `ERCS/erc-8471.md` and five files under `assets/erc-8471/contracts/` (the files of `ercs-pr-package/` that differ from master), and nothing else.*
 
 ---
 

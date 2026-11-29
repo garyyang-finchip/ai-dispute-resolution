@@ -1,6 +1,6 @@
 # Revision 7 note (reply for the Magicians thread)
 
-*Reply to post 20 of topic 30121 (Zealynx: with a large panel the expiry read of revision 6 records `TIMEOUT` on cold storage and the panel's answer once a caller has warmed it, and a round can leave a verifier one second, or in a review round cut by the hard deadline no time at all, to record an `UNDETERMINED`). Plain text for the forum; the links are the update pull request and the companion repository. After the fourth Sepolia run, which carries revision 7, its evidence note is added to the end of this post.*
+*Reply to post 20 of topic 30121 (Zealynx: with a large panel the expiry read of revision 6 records `TIMEOUT` on cold storage and the panel's answer once a caller has warmed it, and a round can leave a verifier one second, or in a review round cut by the hard deadline no time at all, to record an `UNDETERMINED`). Plain text for the forum; the links are the update pull request and the companion repository. Posted as post 23 on 2026-11-29, together with the replies to posts 21 and 22; after the fourth Sepolia run the post was edited so that its closing paragraph, the one below that announced the run, reports the merge of the update pull request and is followed by the evidence note (`docs/magicians-sepolia-rev7.md`), so that the thread holds one post on revision 7.*
 
 ---
 
@@ -13,6 +13,6 @@
 
 Function signatures and ERC-165 identifiers do not change; four deployable units do (the policy registry, the decision and resolution modules, the attestor rule). The suite grows from 125 to 133 tests: the 301-attestor case cold and warm, the evaluation cost at both panel sizes, counts per sub-question and round, the panel rules, the review window near the hard deadline, a round decided too late for a review, a verifier's `UNDETERMINED` recorded in a truncated review round, and a review away from the hard deadline keeping its windows. Each of the four changes was reverted in turn, and each reversal fails the new tests.
 
-Revision 7 goes in as an update pull request: https://github.com/ethereum/ERCs/pull/NNNN. The fourth Sepolia run carries revision 7, with both expiry cases of revision 6 on chain; its evidence note will be added to this post.
+Revision 7 goes in as an update pull request: https://github.com/ethereum/ERCs/pull/2245. The fourth Sepolia run carries revision 7, with both expiry cases of revision 6 on chain; its evidence note will be added to this post.
 
 Repository: https://github.com/garyyang-finchip/ai-dispute-resolution
