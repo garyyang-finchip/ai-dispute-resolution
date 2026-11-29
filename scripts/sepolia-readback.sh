@@ -3,18 +3,18 @@
 #
 #   export SEPOLIA_RPC_URL=https://...
 #   bash scripts/sepolia-readback.sh [deployments/<record>.json] [deployments/<record>.transactions.json]
-#   (default: the record named by RECORD, sepolia-rev6 unless set; the earlier records are deployments/sepolia.json,
+#   (default: the record named by RECORD, sepolia-rev7 unless set; the earlier records are deployments/sepolia.json,
 #   sepolia-rev4.json and sepolia-rev5.json)
 #
 # Prints: the block timestamps of the phase boundaries, the cases (header, clock, decisive finding, round 1, ruling,
 # enactment of the refund), the ERC-8436 issue and its result, the escrow's record of the calls, the balances of the
 # six accounts and, for a revision-5 or revision-6 record, the bindings, the attestation tallies and the refusals
-# re-checked against the chain (eth_call, nothing is sent); a revision-6 record adds the two cases decided at expiry.
+# re-checked against the chain (eth_call, nothing is sent); a revision-7 record adds the two cases decided at expiry.
 # Read-only; needs cast and python3; no key.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${SEPOLIA_RPC_URL:?set SEPOLIA_RPC_URL}"
-RECORD="${RECORD:-sepolia-rev6}"
+RECORD="${RECORD:-sepolia-rev7}"
 D="${1:-deployments/$RECORD.json}"
 TX="${2:-deployments/$RECORD.transactions.json}"
 j() { python3 -c "import json,sys; print(json.load(open('$D'))['$1'])"; }
@@ -153,9 +153,9 @@ if has bindingIdV2; then
     echo "-- later delivery under the revoked binding:     $(name --from "$(j client)" "$REG" "$CLAIM" "$B1" "$(claim "$(j callLater)" "$V2")")"
     echo "-- earlier delivery under the amended terms:     $(name --from "$(j client)" "$REG" "$CLAIM" "$B1" "$(claim "$(j callEarlier)" "$V2")")"
     echo "-- attestation on the later case after its window: $(name --from "$(j juror1)" "$RULE" 'attest(bytes32,bytes32,uint32,uint8)' "$PANEL" "$(j caseLater)" 0 2)"
-    if has equalWindowsCall; then
+    if has shortIntervalCall; then
         DEPLOYER=$(python3 -c "import json; print(json.load(open('$TX'))['transactions'][0]['from'])")
-        echo "-- policy with an evidence window equal to its decision window (the run's own calldata): $(name --from "$DEPLOYER" "$POL" "$(j equalWindowsCall)")"
+        echo "-- policy with a resolution interval of 299 seconds (the run's own calldata): $(name --from "$DEPLOYER" "$POL" "$(j shortIntervalCall)")"
     fi
     echo "-- local checks recorded by the run: $(python3 -c "import json; d=json.load(open('$D')); print('; '.join(k + ': ' + v for k, v in d.items() if k.startswith('check')))")"
 fi

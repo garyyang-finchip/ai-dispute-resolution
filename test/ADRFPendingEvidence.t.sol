@@ -128,21 +128,30 @@ contract ADRFPendingEvidenceTest is ADRFBase {
         assertEq(reg.getRuling(id).sourceRound, 1);
     }
 
-    function test_evidenceWindowMustCloseBeforeTheDecisionDeadline() public {
-        // Revision 6: equal windows left no instant at which an UNDETERMINED could be resolved, so the policy is
-        // refused; one second shorter, the expiry reads the rule and records what resolution would have.
+    function test_evidenceWindowMustLeaveTheResolutionInterval() public {
+        // Revision 6 refused equal windows, which left no instant at which an UNDETERMINED could be resolved;
+        // revision 7 requires a resolution interval of at least 300 seconds. With it the question is pending at
+        // evidenceCloseAt, resolvable inside the interval, and read by the expiry after the deadline.
         T.PolicySpec memory p = servicePolicy(keccak256("pending evidence"), 1, bytes32(0), false);
         p.track.maxReviews = 0;
         p.track.reviewWindow = 0;
         p.track.reviewTypes = 0;
         p.track.evidenceWindow = 5 * DAY;
-        vm.expectRevert(abi.encodeWithSelector(E.ADRF_InvalidPolicy.selector, "evidence window not shorter than decision window"));
+        vm.expectRevert(abi.encodeWithSelector(E.ADRF_InvalidPolicy.selector, "resolution interval too short"));
         pol.registerPolicy(p);
-        bytes32 id = _file(T.OnUndetermined.NO_DECISION, 5 * DAY - 1);
+        p.track.evidenceWindow = 5 * DAY - 299;
+        vm.expectRevert(abi.encodeWithSelector(E.ADRF_InvalidPolicy.selector, "resolution interval too short"));
+        pol.registerPolicy(p);
+        bytes32 id = _file(T.OnUndetermined.NO_DECISION, 5 * DAY - 300);
         T.CaseClock memory k = reg.getClock(id);
-        assertEq(k.evidenceCloseAt + 1, k.decisionDeadline);
+        assertEq(k.decisionDeadline - k.evidenceCloseAt, 300);
         vm.warp(k.evidenceCloseAt);
         _assertPending(id);
+        uint256 snap = vm.snapshotState();
+        vm.warp(k.evidenceCloseAt + 1);
+        reg.resolveEvidenced(id, 0, "");
+        assertReason(reg.getFinding(id, 0).reason, T.Reason.METHOD_UNDETERMINED);
+        vm.revertToState(snap);
         vm.warp(k.decisionDeadline + 1);
         vm.expectRevert(abi.encodeWithSelector(E.ADRF_WindowClosed.selector, "decision"));
         reg.resolveEvidenced(id, 0, "");

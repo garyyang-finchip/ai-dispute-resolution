@@ -424,9 +424,9 @@ contract ADRFExpiryTest is ADRFBase {
         assertReason(u.closure, T.Reason.TIMEOUT);
     }
 
-    /// A review round truncated by the hard deadline can still have its evidence window close at its decision
-    /// deadline (both capped), leaving no instant for a resolution after the window: the expiry reads the rule, so
-    /// a quorum formed in the round decides it, and no quorum is METHOD_UNDETERMINED.
+    /// A review round truncated by the hard deadline keeps its whole resolution interval (revision 7), its evidence
+    /// window giving way; nobody resolves, and the expiry reads the rule: a quorum formed in the round decides it,
+    /// and no quorum is METHOD_UNDETERMINED.
     function test_reviewRoundCutByTheHardDeadline_expiryReadsTheRule() public {
         bytes32 id = fileAs(client, performanceClaim());
         _attest(id, 0, T.Value.FALSE, 2);
@@ -441,7 +441,8 @@ contract ADRFExpiryTest is ADRFBase {
         reg.requestReview(id, T.REVIEW_EVIDENCE, new uint32[](1));
         k = reg.getClock(id);
         assertEq(k.decisionDeadline, hard);
-        assertEq(k.evidenceCloseAt, k.decisionDeadline, "both capped by the hard deadline");
+        assertEq(k.decisionDeadline - k.evidenceCloseAt, 2 * DAY, "the resolution interval is kept whole");
+        assertEq(k.evidenceCloseAt, reviewAt + 12 hours, "the evidence window gives way");
 
         uint256 snap = vm.snapshotState();
         _attest(id, 0, T.Value.TRUE, 2); // a quorum in round 2: performed

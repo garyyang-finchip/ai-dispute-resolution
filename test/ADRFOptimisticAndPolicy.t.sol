@@ -189,9 +189,13 @@ contract ADRFOptimisticAndPolicyTest is ADRFBase {
 
         s = fresh("evidence");
         s.track.evidenceWindow = s.track.decisionWindow + 1;
-        expectInvalid(s, "evidence window not shorter than decision window");
+        expectInvalid(s, "resolution interval too short");
         s.track.evidenceWindow = s.track.decisionWindow; // revision 6: equal windows leave no instant to resolve in
-        expectInvalid(s, "evidence window not shorter than decision window");
+        expectInvalid(s, "resolution interval too short");
+        s.track.evidenceWindow = s.track.decisionWindow - 299; // revision 7: at least 300 seconds to resolve in
+        expectInvalid(s, "resolution interval too short");
+        s.track.evidenceWindow = s.track.decisionWindow - 300;
+        assertTrue(pol.policyExists(pol.registerPolicy(s)), "an interval of 300 seconds is accepted");
 
         s = fresh("review window");
         s.track.reviewWindow = 0;

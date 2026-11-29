@@ -1,6 +1,6 @@
 # Revision 6 note (reply for the Magicians thread)
 
-*Reply to post 18 of topic 30121 (Zealynx: after an evidence window closes, `METHOD_UNDETERMINED` and `TIMEOUT` depend on whether anyone called, a quorum nobody resolved is lost at expiry, and an evidence window equal to the decision window leaves no instant at which an `UNDETERMINED` can be resolved; two remedies proposed). Plain text for the forum; the links are the update pull request and the companion repository. After the fourth Sepolia run its evidence note is added to the end of this post, so that the thread holds one post on revision 6.*
+*Reply to post 18 of topic 30121 (Zealynx: after an evidence window closes, `METHOD_UNDETERMINED` and `TIMEOUT` depend on whether anyone called, a quorum nobody resolved is lost at expiry, and an evidence window equal to the decision window leaves no instant at which an `UNDETERMINED` can be resolved; two remedies proposed). Plain text for the forum; the links are the update pull request and the companion repository. Posted as post 19 on 2026-11-26, without the bold title line below. The fourth Sepolia run carries revision 7, which keeps this revision's expiry read, so its evidence note goes into the revision-7 post (`docs/magicians-revision-7.md`), and the closing paragraph of this post was edited to say so.*
 
 ---
 
@@ -18,6 +18,6 @@ For formal questions the second option applies, because the registry cannot do t
 
 A review round cut by the hard deadline can still have its evidence window close at its decision deadline, since both are capped; the read covers that case too. Function signatures and ERC-165 identifiers do not change; three deployable units do (the policy registry, the resolution module and the decision module). The suite grows from 105 to 125 tests, twenty of them on the expiry: the quorum nobody resolved and the case without one, each compared field by field with the resolution that could have been made, every way a rule can fail to answer, the expiry refused with too little gas, a sweep of gas limits that never yields `TIMEOUT` from a rule needing 900,000 gas, a 300,000-byte answer, the call-back cases, premises, formal and judged questions, `enforceDeadline` and the truncated review round.
 
-ERC-8471 was merged as a Draft on 25 November (ethereum/ERCs#2123), so revision 6 goes in as an update pull request: https://github.com/ethereum/ERCs/pull/NNNN. A fourth Sepolia run, with both expiry cases on chain, follows; its evidence note will be added to this post.
+ERC-8471 was merged as a Draft on 25 November (ethereum/ERCs#2123), so revision 6 goes in as an update pull request: https://github.com/ethereum/ERCs/pull/2221. The fourth Sepolia run, with both expiry cases on chain, carries revision 7 as well; its evidence note is added to the revision-7 post.
 
 Repository: https://github.com/garyyang-finchip/ai-dispute-resolution

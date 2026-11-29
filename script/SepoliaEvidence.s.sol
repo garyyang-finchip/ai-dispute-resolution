@@ -42,11 +42,11 @@ import {ACDFRegistry as LocalACDFRegistry} from "acdf/ACDFRegistry.sol";
 /// that does not hold stops the phase before anything is sent, and the outcomes are written to the state file.
 ///
 /// Since revision 6 the run also carries the expiry read: two evidenced cases under a policy whose decision window
-/// outlasts its evidence window by five minutes, which nobody resolves; on one the panel forms its quorum inside the
-/// window, on the other a single attestation stays below it. After the decision deadline the expiry reads the rule
-/// once for each case and records the panel's answer, and METHOD_UNDETERMINED, where the earlier revisions recorded
-/// TIMEOUT for both. The checks: a policy whose evidence window equals its decision window is refused, and an expiry
-/// sent with too little gas to forward the rule's allowance is refused.
+/// outlasts its evidence window by five minutes (the smallest resolution interval revision 7 allows), which nobody
+/// resolves; on one the panel forms its quorum inside the window, on the other a single attestation stays below it.
+/// After the decision deadline the expiry reads the rule once for each case and records the panel's answer, and
+/// METHOD_UNDETERMINED, where revision 5 recorded TIMEOUT for both. The checks: a policy with a resolution interval
+/// of 299 seconds is refused, and an expiry sent with too little gas to forward the rule's allowance is refused.
 ///
 /// Every contract is deployed from its compiled artifact (`vm.deployCode`), so that this script's own creation
 /// code stays small: a script that embeds the creation code of everything it deploys exceeds the EIP-3860 initcode
@@ -66,9 +66,9 @@ contract SepoliaEvidence is Script {
         // outcomes of the local checks (never broadcast): the error each refused call returned
         string checkEarlierUnderAmended; string checkLaterUnderRevoked; string checkBorrowedTerms;
         string checkEarlyResolve; string checkAfterQuorum; string checkLaterPending; string checkLateAttestation;
-        // revision 6: the expiry read
+        // revisions 6 and 7: the expiry read and the resolution interval
         bytes32 policyIdExpiry; bytes32 bindingIdExpiry; uint256 callExpiryQuorum; bytes32 caseExpiryQuorum; uint256 callExpirySingle; bytes32 caseExpirySingle;
-        bytes equalWindowsCall; string checkEqualWindows; string checkStarvedExpiry;
+        bytes shortIntervalCall; string checkShortInterval; string checkStarvedExpiry;
     }
 
     uint64 constant MIN = 60;
@@ -149,8 +149,8 @@ contract SepoliaEvidence is Script {
         s.caseExpiryQuorum = vm.parseJsonBytes32(j, ".caseExpiryQuorum");
         s.callExpirySingle = vm.parseJsonUint(j, ".callExpirySingle");
         s.caseExpirySingle = vm.parseJsonBytes32(j, ".caseExpirySingle");
-        s.equalWindowsCall = vm.parseJsonBytes(j, ".equalWindowsCall");
-        s.checkEqualWindows = vm.parseJsonString(j, ".checkEqualWindows");
+        s.shortIntervalCall = vm.parseJsonBytes(j, ".shortIntervalCall");
+        s.checkShortInterval = vm.parseJsonString(j, ".checkShortInterval");
         s.checkStarvedExpiry = vm.parseJsonString(j, ".checkStarvedExpiry");
     }
 
@@ -204,8 +204,8 @@ contract SepoliaEvidence is Script {
         vm.serializeBytes32(o, "caseExpiryQuorum", s.caseExpiryQuorum);
         vm.serializeUint(o, "callExpirySingle", s.callExpirySingle);
         vm.serializeBytes32(o, "caseExpirySingle", s.caseExpirySingle);
-        vm.serializeBytes(o, "equalWindowsCall", s.equalWindowsCall);
-        vm.serializeString(o, "checkEqualWindows", s.checkEqualWindows);
+        vm.serializeBytes(o, "shortIntervalCall", s.shortIntervalCall);
+        vm.serializeString(o, "checkShortInterval", s.checkShortInterval);
         string memory out = vm.serializeString(o, "checkStarvedExpiry", s.checkStarvedExpiry);
         vm.writeJson(out, statePath());
     }
@@ -602,11 +602,11 @@ contract SepoliaEvidence is Script {
         console2.log("later case finding value (0 = UNDETERMINED):", uint8(reg.getFinding(s.caseLater, 0).value));
     }
 
-    // ------------------------------------------------------------------ the expiry read (revision 6)
+    // ------------------------------------------------------------------ the expiry read (revisions 6 and 7)
 
     /// The expiry policy: the evidenced method alone, a 5-minute evidence window inside a 10-minute decision window
-    /// (`evidenceWindow` is a parameter so that the refused equal-window variant can be built), no review, a
-    /// 40-minute hard cap.
+    /// — a resolution interval of 300 seconds, the smallest a policy may have — no review, a 40-minute hard cap
+    /// (`evidenceWindow` is a parameter so that the refused variant with a 299-second interval can be built).
     function expirySpec(State memory s, ADRFServiceEscrow escrow, address deployer, uint64 evidenceWindow)
         internal view returns (T.PolicySpec memory p)
     {
@@ -634,8 +634,8 @@ contract SepoliaEvidence is Script {
 
     /// Two evidenced cases under the expiry policy, filed on two calls delivered under its binding, which nobody
     /// will resolve: on the first, two attestations form the quorum inside the evidence window; on the second, a
-    /// single attestation stays below it. The check: the same policy with an evidence window as long as its decision
-    /// window is refused.
+    /// single attestation stays below it. The check: the same policy with a resolution interval one second shorter
+    /// than 300 seconds is refused.
     function expiryFile(uint256 pk, State memory s) internal {
         ADRFServiceEscrow escrow = ADRFServiceEscrow(payable(s.escrow));
         IADRFDisputeRegistry reg = IADRFDisputeRegistry(s.registry);
@@ -645,10 +645,10 @@ contract SepoliaEvidence is Script {
         uint256 providerPk = derived(pk, "provider");
         address provider = vm.addr(providerPk);
 
-        s.equalWindowsCall = abi.encodeCall(ADRFPolicyRegistry.registerPolicy, (expirySpec(s, escrow, deployer, 10 * MIN)));
-        s.checkEqualWindows = refused("policy whose evidence window equals its decision window", deployer, s.policies, s.equalWindowsCall,
-            abi.encodeWithSelector(E.ADRF_InvalidPolicy.selector, "evidence window not shorter than decision window"),
-            "ADRF_InvalidPolicy(evidence window not shorter than decision window)");
+        s.shortIntervalCall = abi.encodeCall(ADRFPolicyRegistry.registerPolicy, (expirySpec(s, escrow, deployer, 5 * MIN + 1)));
+        s.checkShortInterval = refused("policy with a resolution interval of 299 seconds", deployer, s.policies, s.shortIntervalCall,
+            abi.encodeWithSelector(E.ADRF_InvalidPolicy.selector, "resolution interval too short"),
+            "ADRF_InvalidPolicy(resolution interval too short)");
 
         vm.startBroadcast(pk);
         s.policyIdExpiry = ADRFPolicyRegistry(s.policies).registerPolicy(expirySpec(s, escrow, deployer, 5 * MIN));
