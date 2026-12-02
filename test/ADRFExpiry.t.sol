@@ -424,25 +424,26 @@ contract ADRFExpiryTest is ADRFBase {
         assertReason(u.closure, T.Reason.TIMEOUT);
     }
 
-    /// A review round truncated by the hard deadline keeps its whole resolution interval (revision 7), its evidence
-    /// window giving way; nobody resolves, and the expiry reads the rule: a quorum formed in the round decides it,
-    /// and no quorum is METHOD_UNDETERMINED.
-    function test_reviewRoundCutByTheHardDeadline_expiryReadsTheRule() public {
+    /// A review round requested at the last instant of the review window ends exactly at the hard deadline with its
+    /// whole windows (revision 8: no round is cut by the hard deadline); nobody resolves, and the expiry reads the
+    /// rule: a quorum formed in the round decides it, and no quorum is METHOD_UNDETERMINED.
+    function test_reviewRoundAtTheLastInstant_expiryReadsTheRule() public {
         bytes32 id = fileAs(client, performanceClaim());
         _attest(id, 0, T.Value.FALSE, 2);
         T.CaseClock memory k = reg.getClock(id);
         uint64 hard = k.hardDeadline;
-        vm.warp(hard - 4 * DAY); // round 1 decided late, at expiry: Sustained, review open for two days
+        vm.warp(hard - 6 * DAY); // round 1 decided a day late, at expiry: Sustained, review open for one day
         reg.expireDecision(id);
         assertEq(uint8(reg.getRound(id, 1).result), uint8(T.SubstantiveResult.Sustained));
-        uint64 reviewAt = hard - 2 * DAY - 12 hours;
+        uint64 reviewAt = reg.getClock(id).reviewOpenUntil;
+        assertEq(reviewAt, hard - 5 * DAY);
         vm.warp(reviewAt);
         vm.prank(provider);
         reg.requestReview(id, T.REVIEW_EVIDENCE, new uint32[](1));
         k = reg.getClock(id);
         assertEq(k.decisionDeadline, hard);
         assertEq(k.decisionDeadline - k.evidenceCloseAt, 2 * DAY, "the resolution interval is kept whole");
-        assertEq(k.evidenceCloseAt, reviewAt + 12 hours, "the evidence window gives way");
+        assertEq(k.evidenceCloseAt, reviewAt + 3 * DAY, "and so is the evidence window");
 
         uint256 snap = vm.snapshotState();
         _attest(id, 0, T.Value.TRUE, 2); // a quorum in round 2: performed

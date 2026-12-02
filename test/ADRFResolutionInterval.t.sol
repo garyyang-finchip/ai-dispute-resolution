@@ -6,11 +6,12 @@ import {UndeterminedVerifier} from "./mocks/UndeterminedVerifier.sol";
 
 /// Revision 7: every round keeps the policy's whole resolution interval — the time between the close of its
 /// evidence window and its decision deadline, at least 300 seconds — so that a method's UNDETERMINED can always be
-/// resolved. A review can be requested only while a review round still fits that interval before the hard
-/// deadline, and a review round cut by the hard deadline shortens its evidence window instead of the interval.
-/// Report: https://ethereum-magicians.org/t/30121/20
+/// resolved. Revision 8: a review can be requested only while a whole review round, evidence window and interval,
+/// still fits before the hard deadline, so no review round is ever cut by it. Reports:
+/// https://ethereum-magicians.org/t/30121/20 and https://ethereum-magicians.org/t/30121/28
 contract ADRFResolutionIntervalTest is ADRFBase {
     uint64 constant INTERVAL = 2 * DAY; // the fixture track: a 3-day evidence window inside a 5-day decision window
+    uint64 constant DECISION = 5 * DAY;
 
     function _attest(bytes32 id, uint32 sq, T.Value v, uint256 n) private {
         for (uint256 i = 0; i < n; i++) {
@@ -30,12 +31,12 @@ contract ADRFResolutionIntervalTest is ADRFBase {
         assertEq(uint8(reg.getRound(id, 1).result), uint8(T.SubstantiveResult.Sustained));
     }
 
-    function test_reviewWindowClosesWhileAReviewRoundStillFitsItsInterval() public {
-        (bytes32 id, uint64 hard) = _decidedLate(3 * DAY);
+    function test_reviewWindowClosesWhileAWholeReviewRoundStillFits() public {
+        (bytes32 id, uint64 hard) = _decidedLate(6 * DAY); // one day after the decision deadline
         T.CaseClock memory k = reg.getClock(id);
-        assertEq(k.reviewOpenUntil, hard - INTERVAL, "the review window gives way to the interval");
+        assertEq(k.reviewOpenUntil, hard - DECISION, "the review window gives way to a whole review round");
         assertState(id, T.ProcedureState.Provisional);
-        vm.warp(hard - INTERVAL + 1);
+        vm.warp(hard - DECISION + 1);
         vm.prank(provider);
         vm.expectRevert(abi.encodeWithSelector(E.ADRF_WindowClosed.selector, "review"));
         reg.requestReview(id, T.REVIEW_EVIDENCE, new uint32[](1));
@@ -45,17 +46,17 @@ contract ADRFResolutionIntervalTest is ADRFBase {
     }
 
     function test_roundDecidedTooLateForAReviewRound_closesAtOnce() public {
-        (bytes32 id,) = _decidedLate(INTERVAL);
+        (bytes32 id,) = _decidedLate(DECISION - 1);
         assertState(id, T.ProcedureState.Final);
         T.Ruling memory u = reg.getRuling(id);
         assertEq(uint8(u.result), uint8(T.SubstantiveResult.Sustained));
         assertReason(u.closure, T.Reason.NONE);
     }
 
-    /// A formal question whose verifier answers UNDETERMINED: in a review round cut by the hard deadline its answer
-    /// is pending until the shortened evidence window closes and is recorded inside the interval that follows,
-    /// where revision 6 left no instant for it (the round's evidence window closed at its decision deadline).
-    function test_truncatedReviewRound_givesAVerifierItsInterval() public {
+    /// A formal question whose verifier answers UNDETERMINED, reviewed at the last instant of the review window:
+    /// the review round ends exactly at the hard deadline with its whole evidence window, and the verifier's
+    /// answer, pending until that window closes, is recorded in the interval that follows.
+    function test_reviewAtTheLastInstant_givesAVerifierItsWholeWindows() public {
         UndeterminedVerifier undetermined = new UndeterminedVerifier();
         T.PolicySpec memory p = servicePolicy(keccak256("interval: verifier"), 1, bytes32(0), false);
         p.methods[0].method = address(undetermined);
@@ -75,15 +76,16 @@ contract ADRFResolutionIntervalTest is ADRFBase {
         vm.warp(k.evidenceCloseAt + 1);
         reg.resolveFormal(id, 0, dupInputs(callId, 2));
         assertReason(reg.getFinding(id, 0).reason, T.Reason.METHOD_UNDETERMINED);
-        vm.warp(hard - 4 * DAY); // decided late: the review window runs to hard - INTERVAL
+        vm.warp(hard - 6 * DAY); // decided a day late: the review window runs to hard - DECISION
         reg.decide(id);
         assertEq(uint8(reg.getRound(id, 1).result), uint8(T.SubstantiveResult.NotSustained));
-        vm.warp(hard - INTERVAL - 12 hours);
+        assertEq(reg.getClock(id).reviewOpenUntil, hard - DECISION);
+        vm.warp(hard - DECISION);
         vm.prank(client);
         reg.requestReview(id, T.REVIEW_FACT, new uint32[](1));
         k = reg.getClock(id);
-        assertEq(k.decisionDeadline, hard);
-        assertEq(k.evidenceCloseAt, hard - INTERVAL, "the evidence window is shortened, the interval kept");
+        assertEq(k.decisionDeadline, hard, "the review round ends at the hard deadline, not after it");
+        assertEq(k.evidenceCloseAt, hard - INTERVAL, "the whole evidence window and the whole interval");
 
         vm.warp(k.evidenceCloseAt);
         vm.expectRevert(abi.encodeWithSelector(E.ADRF_WindowOpen.selector, "evidence"));
@@ -101,7 +103,7 @@ contract ADRFResolutionIntervalTest is ADRFBase {
         assertState(id, T.ProcedureState.Final);
     }
 
-    /// Untruncated rounds are unchanged: a review requested early gets its full evidence window.
+    /// A review requested early gets its full windows, as it always did.
     function test_reviewRoundAwayFromTheHardDeadline_keepsItsFullEvidenceWindow() public {
         bytes32 id = fileAs(client, performanceClaim());
         _attest(id, 0, T.Value.FALSE, 2);
