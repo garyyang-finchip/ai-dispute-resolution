@@ -1,6 +1,6 @@
 # Revision 8 note (reply for the Magicians thread)
 
-*Reply to post 28 of topic 30121 (Zealynx: the interval of revision 7 holds, but the squeeze moved to a review round's evidence window — a round decided late and a review requested at the end of the review window leave the new round as much evidence time as the requester allows, none once the lateness reaches the evidence window, and the empty round's `UNDETERMINED` can overturn round 1). Plain text for the forum; the links are the update pull request and the companion repository.*
+*Reply to post 28 of topic 30121 (Zealynx: the interval of revision 7 holds, but the squeeze moved to a review round's evidence window — a round decided late and a review requested at the end of the review window leave the new round as much evidence time as the requester allows, none once the lateness reaches the evidence window, and the empty round's `UNDETERMINED` can overturn round 1). Plain text for the forum; the links are the update pull request and the companion repository. Posted as post 29 on 2026-12-02.*
 
 ---
 
@@ -16,6 +16,6 @@ Sections 3.2, 8.1, 9.1 and 9.3, the Rationale and Security Considerations change
 
 A pull request with the scratch file is welcome next to `ADRFPanelScale.t.sol`: warming through a contract under `--isolate` checks what `vm.cool` only emulates.
 
-Revision 8 goes in as an update pull request: https://github.com/ethereum/ERCs/pull/NNNN.
+Revision 8 goes in as an update pull request: https://github.com/ethereum/ERCs/pull/2264.
 
 Repository: https://github.com/garyyang-finchip/ai-dispute-resolution
