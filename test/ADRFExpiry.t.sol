@@ -284,21 +284,22 @@ contract ADRFExpiryTest is ADRFBase {
 
     // ------------------------------------------------------------------ a rule that calls back into the registry
 
-    /// Under the optimistic track the silence rule is open to anyone once the decision deadline has passed; a
-    /// rule that applies it during the expiry read has the expiry refused, and nothing it did survives.
-    function test_ruleThatAppliesSilenceDuringTheExpiryRead_isRefused() public {
+    /// Under the optimistic track the expiry of an unanswered round 1 with no decisive finding applies the silence
+    /// rule, as applySilence does (revision 9), and reads no rule: a rule that would apply the silence rule from
+    /// inside an expiry read is never called there.
+    function test_expiryOfAnUnansweredRound_appliesSilenceAndReadsNoRule() public {
         _bind(_probePolicy(keccak256("expiry probe: silence at expiry"), true));
         bytes32 id = _fileOnNewCall();
         probe.set(ExpiryProbeRule.Mode.ReenterSilence, T.Value.TRUE);
         vm.warp(reg.getClock(id).decisionDeadline + 1);
-        vm.expectRevert(abi.encodeWithSelector(E.ADRF_ReentrantChange.selector, id));
+        vm.expectCall(address(probe), abi.encodeWithSelector(IADRFEvidenceRule.evaluate.selector), 0);
         reg.expireDecision(id);
-        assertState(id, T.ProcedureState.Admitted);
-        assertFalse(reg.getFinding(id, 0).resolved);
-        assertEq(uint8(reg.getRound(id, 1).result), uint8(T.SubstantiveResult.None));
-        assertEq(probe.evaluations(), 0, "undone");
-        reg.applySilence(id); // the same step, taken directly, is the optimistic track's own
-        assertTrue(reg.getRound(id, 1).bySilence);
+        assertState(id, T.ProcedureState.Provisional);
+        T.RoundRecord memory r = reg.getRound(id, 1);
+        assertTrue(r.bySilence);
+        assertReason(r.reason, T.Reason.SILENCE);
+        assertFalse(reg.getFinding(id, 0).resolved, "silence records no finding");
+        assertEq(probe.evaluations(), 0);
     }
 
     function test_ruleThatAppliesSilenceDuringAResolution_isRefused() public {
