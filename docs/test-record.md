@@ -1,6 +1,6 @@
 # Test record (v0.9)
 
-Toolchain: Foundry 1.5.1-stable and 1.7.1 (forge, anvil, cast), solc 0.8.30, via-IR, optimizer runs 200, EVM cancun; the suite below is the 1.5.1 run, and the same 147 tests pass under 1.7.1 with no command-line flag. The vendored ERC-8436 reference registry (`test/vendor/acdf`) is a test fixture compiled with the same settings; it exceeds EIP-170 by 438 bytes under these settings (its own repository compiles it with optimizer runs 1). The test contracts embed the creation code of every contract they deploy (about 150 KB each) and Foundry 1.7 holds test and script contracts to the local code size limit and the initcode limit derived from it, so `foundry.toml` sets that limit to 262,144 bytes (revision 5; before it, `forge test` under 1.7 failed in every `setUp` with "create initcode size limit" unless `--code-size-limit` was passed, as the contributor of the amended-terms tests reported). Nothing deployed to a network depends on it. Every ADRF contract is under 10,000 bytes of runtime code (`forge build --sizes`; the largest are the worked-example escrow at 9,163, the decision module at 9,118 and the filing module at 9,033), which keeps each deployable unit within the 16,777,216-gas per-transaction cap of Sepolia's current schedule: the revision-7 run measured between 1,567 and 1,777 gas per deployed byte (the decision module, then 9,838 bytes, cost 15,419,955 gas, 92% of the cap, and the filing module 14,176,976), which puts the revision-9 decision module at about 14.29 million; the pre-flight of the run reads the live figure before anything is sent. Revision 9 changes the bytecode of one deployable unit — `ADRFDecisionModule` (every closure after the hard deadline records `TIMEOUT`, `enforceDeadline` decides an `Admitted` round as `expireDecision` does, the expiry of an unanswered optimistic round applies the silence rule, and a round that closes the case logs `reviewOpenUntil` 0; 672 bytes smaller, its expiry and its hard deadline now sharing one path) — and leaves the other twelve identical to revision 8. Revision 8 changed the bytecode of two deployable units — `ADRFDecisionModule` (the review window closes while a whole review round still fits before the hard deadline) and `ADRFResolutionModule` (a review round has the policy's whole evidence window and decision window) — and left the other eleven identical to revision 7. Revision 7 changed the bytecode of four deployable units — `ADRFPolicyRegistry` (the 300-second floor on the resolution interval), `ADRFDecisionModule` (the review window closes while a review round still fits its interval), `ADRFResolutionModule` (a review round cut by the hard deadline keeps its interval) and `AttestorQuorumRule` (running counts and a membership map) — and left the other nine identical to revision 6. Revision 6 changed the bytecode of three deployable units — `ADRFPolicyRegistry` (an evidence window must be shorter than the decision window), `ADRFResolutionModule` (the check after a call to an evidence rule) and `ADRFDecisionModule` (the expiry read) — and left the other ten identical to revision 5. Revision 5 had changed five — `ADRFBindingModule` (the revocation instant), `ADRFFilingModule` (the binding in force at the event), `ADRFResolutionModule` (the pending rule), `AttestorQuorumRule` (registry-bound, strict majority, per-round tallies inside the window, rounds closed at quorum) and `ADRFServiceEscrow` (enactment under any of its bindings) — and left the other eight identical to revision 4.
+Toolchain: Foundry 1.5.1-stable and 1.7.1 (forge, anvil, cast), solc 0.8.30, via-IR, optimizer runs 200, EVM cancun; the suite below is the 1.5.1 run, and the same 147 tests pass under 1.7.1 with no command-line flag; the two tests of `test/ADRFPanelScaleIsolated.t.sol`, contributed on the thread, skip in a default run, and `forge test --isolate` runs all 149, passing under both versions. The vendored ERC-8436 reference registry (`test/vendor/acdf`) is a test fixture compiled with the same settings; it exceeds EIP-170 by 438 bytes under these settings (its own repository compiles it with optimizer runs 1). The test contracts embed the creation code of every contract they deploy (about 150 KB each) and Foundry 1.7 holds test and script contracts to the local code size limit and the initcode limit derived from it, so `foundry.toml` sets that limit to 262,144 bytes (revision 5; before it, `forge test` under 1.7 failed in every `setUp` with "create initcode size limit" unless `--code-size-limit` was passed, as the contributor of the amended-terms tests reported). Nothing deployed to a network depends on it. Every ADRF contract is under 10,000 bytes of runtime code (`forge build --sizes`; the largest are the worked-example escrow at 9,163, the decision module at 9,118 and the filing module at 9,033), which keeps each deployable unit within the 16,777,216-gas per-transaction cap of Sepolia's current schedule: the revision-7 run measured between 1,567 and 1,777 gas per deployed byte (the decision module, then 9,838 bytes, cost 15,419,955 gas, 92% of the cap, and the filing module 14,176,976), which puts the revision-9 decision module at about 14.29 million; the pre-flight of the run reads the live figure before anything is sent. Revision 9 changes the bytecode of one deployable unit — `ADRFDecisionModule` (every closure after the hard deadline records `TIMEOUT`, `enforceDeadline` decides an `Admitted` round as `expireDecision` does, the expiry of an unanswered optimistic round applies the silence rule, and a round that closes the case logs `reviewOpenUntil` 0; 672 bytes smaller, its expiry and its hard deadline now sharing one path) — and leaves the other twelve identical to revision 8. Revision 8 changed the bytecode of two deployable units — `ADRFDecisionModule` (the review window closes while a whole review round still fits before the hard deadline) and `ADRFResolutionModule` (a review round has the policy's whole evidence window and decision window) — and left the other eleven identical to revision 7. Revision 7 changed the bytecode of four deployable units — `ADRFPolicyRegistry` (the 300-second floor on the resolution interval), `ADRFDecisionModule` (the review window closes while a review round still fits its interval), `ADRFResolutionModule` (a review round cut by the hard deadline keeps its interval) and `AttestorQuorumRule` (running counts and a membership map) — and left the other nine identical to revision 6. Revision 6 changed the bytecode of three deployable units — `ADRFPolicyRegistry` (an evidence window must be shorter than the decision window), `ADRFResolutionModule` (the check after a call to an evidence rule) and `ADRFDecisionModule` (the expiry read) — and left the other ten identical to revision 5. Revision 5 had changed five — `ADRFBindingModule` (the revocation instant), `ADRFFilingModule` (the binding in force at the event), `ADRFResolutionModule` (the pending rule), `AttestorQuorumRule` (registry-bound, strict majority, per-round tallies inside the window, rounds closed at quorum) and `ADRFServiceEscrow` (enactment under any of its bindings) — and left the other eight identical to revision 4.
 
 ## Sizes
 
@@ -20,7 +20,7 @@ Toolchain: Foundry 1.5.1-stable and 1.7.1 (forge, anvil, cast), solc 0.8.30, via
 | DuplicateSettlementVerifier | 903 |
 | DeclaredVersionVerifier | 900 |
 
-## Suite (147 tests, all passing)
+## Suite (147 tests passing, 2 skipped outside --isolate)
 
 Ran 9 tests for test/ADRFOptimisticAndPolicy.t.sol:ADRFOptimisticAndPolicyTest
 [PASS] test_interfaceIds() (gas: 20498)
@@ -32,7 +32,7 @@ Ran 9 tests for test/ADRFOptimisticAndPolicy.t.sol:ADRFOptimisticAndPolicyTest
 [PASS] test_policy_idIsTheHashOfTheSpec() (gas: 64838)
 [PASS] test_policy_lookups() (gas: 115132)
 [PASS] test_policy_validation() (gas: 1418978)
-Suite result: ok. 9 passed; 0 failed; 0 skipped; finished in 17.88ms (11.78ms CPU time)
+Suite result: ok. 9 passed; 0 failed; 0 skipped; finished in 12.94ms (4.81ms CPU time)
 
 Ran 22 tests for test/ADRFAdmission.t.sol:ADRFAdmissionTest
 [PASS] test_advisory_fullProcedureNoDisposal() (gas: 1822659)
@@ -57,14 +57,19 @@ Ran 22 tests for test/ADRFAdmission.t.sol:ADRFAdmissionTest
 [PASS] test_standing_openChallengeRequiresPolicyStanding() (gas: 60547)
 [PASS] test_standing_openChallengeWhenPolicyAllows() (gas: 2434626)
 [PASS] test_standing_partiesAndBeneficiaries() (gas: 931971)
-Suite result: ok. 22 passed; 0 failed; 0 skipped; finished in 24.00ms (16.75ms CPU time)
+Suite result: ok. 22 passed; 0 failed; 0 skipped; finished in 15.93ms (8.06ms CPU time)
 
 Ran 4 tests for test/ADRFPanelScale.t.sol:ADRFPanelScaleTest
 [PASS] test_countsAreKeptPerSubQuestionAndRound() (gas: 1394109)
 [PASS] test_evaluationCostDoesNotGrowWithThePanel() (gas: 9958857)
 [PASS] test_largePanel_expiryRecordsTheSameAnswerColdOrWarm() (gas: 9550377)
 [PASS] test_panelRules_holdForTheMembershipMap() (gas: 962424)
-Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 52.11ms (27.26ms CPU time)
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 35.68ms (18.86ms CPU time)
+
+Ran 2 tests for test/ADRFPanelScaleIsolated.t.sol:ADRFPanelScaleIsolatedTest
+[SKIP] test_isolated_coldExpiryRecordsThePanelAnswer() (gas: 0)
+[SKIP] test_isolated_warmedExpiryRecordsThePanelAnswer() (gas: 0)
+Suite result: ok. 0 passed; 0 failed; 2 skipped; finished in 46.65ms (30.25ms CPU time)
 
 Ran 7 tests for test/ADRFPendingEvidence.t.sol:ADRFPendingEvidenceTest
 [PASS] test_evidenceCloseIsInclusiveAndUndeterminedResolvesAfterIt() (gas: 2536081)
@@ -74,14 +79,14 @@ Ran 7 tests for test/ADRFPendingEvidence.t.sol:ADRFPendingEvidenceTest
 [PASS] test_quorumAtExactEvidenceCloseCanStillResolve() (gas: 2339808)
 [PASS] test_reviewUsesItsFreshEvidenceWindowBeforeAdoptingEarlierRound() (gas: 1706533)
 [PASS] test_zeroEvidenceWindowStillClosesAfterAdmissionTimestamp() (gas: 2347717)
-Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 14.99ms (11.60ms CPU time)
+Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 10.08ms (7.72ms CPU time)
 
 Ran 4 tests for test/ADRFProcedureInForce.t.sol:ADRFProcedureInForceTest
 [PASS] test_amendedFilingWindow_doesNotExtendAnEarlierDelivery() (gas: 144194)
 [PASS] test_earlierDelivery_runsUnderTheProcedureInForceAtIt() (gas: 936246)
 [PASS] test_laterDelivery_runsUnderTheAmendedProcedureAndTerms() (gas: 1178786)
 [PASS] test_revokedBinding_stillGovernsAndEnactsTheEarlierCharge() (gas: 1326617)
-Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 5.69ms (2.12ms CPU time)
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 4.03ms (1.45ms CPU time)
 
 Ran 9 tests for test/ADRFRecognition.t.sol:ADRFRecognitionTest
 [PASS] test_deliveryClaim_refundsTheHeldCharge() (gas: 1456245)
@@ -93,14 +98,14 @@ Ran 9 tests for test/ADRFRecognition.t.sol:ADRFRecognitionTest
 [PASS] test_settlementsAreHeld_untilTheAttestedDeadline() (gas: 1385568)
 [PASS] test_triviallyTrueDecisiveQuestion_isRefused() (gas: 912261)
 [PASS] test_unrecognisedProposition_andWrongKind_areRefused() (gas: 1157282)
-Suite result: ok. 9 passed; 0 failed; 0 skipped; finished in 9.16ms (5.92ms CPU time)
+Suite result: ok. 9 passed; 0 failed; 0 skipped; finished in 6.96ms (4.32ms CPU time)
 
 Ran 4 tests for test/ADRFResolutionInterval.t.sol:ADRFResolutionIntervalTest
 [PASS] test_reviewAtTheLastInstant_givesAVerifierItsWholeWindows() (gas: 2484980)
 [PASS] test_reviewRoundAwayFromTheHardDeadline_keepsItsFullEvidenceWindow() (gas: 1093887)
 [PASS] test_reviewWindowClosesWhileAWholeReviewRoundStillFits() (gas: 1359950)
 [PASS] test_roundDecidedTooLateForAReviewRound_closesAtOnce() (gas: 1327653)
-Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 6.67ms (3.42ms CPU time)
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 4.58ms (2.33ms CPU time)
 
 Ran 10 tests for test/ADRFReview.t.sol:ADRFReviewTest
 [PASS] test_dependencyTable_gatesResolutionAndPropagatesPremises() (gas: 1462973)
@@ -113,7 +118,19 @@ Ran 10 tests for test/ADRFReview.t.sol:ADRFReviewTest
 [PASS] test_review_requireFreshDecision_vacatesTheEarlierDecision() (gas: 4322011)
 [PASS] test_review_targetMustReachTheDecisive() (gas: 1292505)
 [PASS] test_review_undeterminedRound_preservesTheEarlierDecision() (gas: 1608912)
-Suite result: ok. 10 passed; 0 failed; 0 skipped; finished in 13.10ms (9.88ms CPU time)
+Suite result: ok. 10 passed; 0 failed; 0 skipped; finished in 8.54ms (6.26ms CPU time)
+
+Ran 9 tests for test/ADRFClosure.t.sol:ADRFClosureTest
+[PASS] test_answeredRound_expiryIsTheOrdinaryOne() (gas: 2136780)
+[PASS] test_closureAtTheHardDeadlineItself_isNotATimeout() (gas: 3920515)
+[PASS] test_everyCallOpenAfterTheHardDeadline_writesOneRecord() (gas: 117905260)
+[PASS] test_lapsedReviewWindowClosedAfterTheHardDeadline_oneRecord() (gas: 5931375)
+[PASS] test_recordedFindingDecidedAfterTheHardDeadline_oneRecord() (gas: 7302483)
+[PASS] test_reviewRoundEndingAtTheHardDeadline_oneRecordWhicheverCallCloses() (gas: 6872894)
+[PASS] test_roundThatClosesTheCase_logsNoReviewWindow() (gas: 2732213)
+[PASS] test_unansweredRoundAfterTheDecisionDeadline_silenceWhicheverCallDecides() (gas: 2573767)
+[PASS] test_unansweredRoundAfterTheHardDeadline_silenceWhicheverCallCloses() (gas: 3325075)
+Suite result: ok. 9 passed; 0 failed; 0 skipped; finished in 121.09ms (118.48ms CPU time)
 
 Ran 5 tests for test/ADRFReviewWindow.t.sol:ADRFReviewWindowTest
 [PASS] test_decidedAsLateAsTheEvidenceWindow_leavesNoReviewToSqueeze() (gas: 2377843)
@@ -121,64 +138,7 @@ Ran 5 tests for test/ADRFReviewWindow.t.sol:ADRFReviewWindowTest
 [PASS] test_noTimingChoiceShortensAReviewRound() (gas: 2610349)
 [PASS] test_requireFreshDecision_lastInstantReview_keepsTheWholeWindows() (gas: 2621797)
 [PASS] test_twoReviews_eachReviewRoundFitsWhole() (gas: 2779340)
-Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 13.27ms (9.97ms CPU time)
-
-Ran 4 tests for test/ADRFVectors.t.sol:ADRFVectorsTest
-[PASS] test_identifiers() (gas: 30533)
-[PASS] test_interfaceIds() (gas: 52863)
-[PASS] test_keys() (gas: 42898)
-[PASS] test_policyIdFollowsTheAbiEncoding() (gas: 100902)
-Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 7.07ms (3.84ms CPU time)
-
-Ran 7 tests for test/ADRFFormalFlow.t.sol:ADRFFormalFlowTest
-[PASS] test_duplicateCharge_endToEnd() (gas: 1469680)
-[PASS] test_enactmentLog_authorityAndEffects() (gas: 1387609)
-[PASS] test_evidenceWindow() (gas: 861365)
-[PASS] test_formal_burdenRuleOnTimeout() (gas: 1009613)
-[PASS] test_formal_inputsMustMatchPinnedHash() (gas: 855209)
-[PASS] test_formal_notSustainedWhenVerifierSaysFalse() (gas: 2300564)
-[PASS] test_leadReportOpensNothing() (gas: 46633)
-Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 6.94ms (3.55ms CPU time)
-
-Ran 6 tests for test/ADRFGeneralization.t.sol:ADRFGeneralizationTest
-[PASS] test_actualVersion_isAFactEstablishedByEvidence_notAFilingPrerequisite() (gas: 1841051)
-[PASS] test_actualVersion_noQuorum_isNoDecision_notLiability() (gas: 1791419)
-[PASS] test_declaredVersionDiffersFromCommitted_isFormal() (gas: 1574745)
-[PASS] test_plainServiceAccounts_noAgentIdentityRequired() (gas: 1349531)
-[PASS] test_rulingScopeIsTheObject_notTheProvider() (gas: 2853241)
-[PASS] test_versionVerifier_undeterminedBeforeDelivery_andForOtherPropositions() (gas: 171746)
-Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 7.40ms (4.24ms CPU time)
-
-Ran 9 tests for test/ADRFClosure.t.sol:ADRFClosureTest
-[PASS] test_answeredRound_expiryIsTheOrdinaryOne() (gas: 2136780)
-[PASS] test_closureAtTheHardDeadlineItself_isNotATimeout() (gas: 3920515)
-[PASS] test_everyCallOpenAfterTheHardDeadline_writesOneRecord() (gas: 117905008)
-[PASS] test_lapsedReviewWindowClosedAfterTheHardDeadline_oneRecord() (gas: 5931375)
-[PASS] test_recordedFindingDecidedAfterTheHardDeadline_oneRecord() (gas: 7302483)
-[PASS] test_reviewRoundEndingAtTheHardDeadline_oneRecordWhicheverCallCloses() (gas: 6872848)
-[PASS] test_roundThatClosesTheCase_logsNoReviewWindow() (gas: 2732213)
-[PASS] test_unansweredRoundAfterTheDecisionDeadline_silenceWhicheverCallDecides() (gas: 2573767)
-[PASS] test_unansweredRoundAfterTheHardDeadline_silenceWhicheverCallCloses() (gas: 3325075)
-Suite result: ok. 9 passed; 0 failed; 0 skipped; finished in 143.50ms (140.59ms CPU time)
-
-Ran 7 tests for test/ADRFJudgedFlow.t.sol:ADRFJudgedFlowTest
-[PASS] test_bridge_guards() (gas: 2024895)
-[PASS] test_judgment_expiredWhenNeverOpened() (gas: 1193185)
-[PASS] test_judgment_mustFitDecisionWindow() (gas: 71377)
-[PASS] test_quality_approvedByPanel_claimNotSustained() (gas: 2232774)
-[PASS] test_quality_blockedByPanel_claimSustained() (gas: 2454777)
-[PASS] test_quality_finalityByAdoption_isImportedAsSuch() (gas: 2323136)
-[PASS] test_quality_noDecision_keepsItsMeaning() (gas: 2229077)
-Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 9.14ms (5.91ms CPU time)
-
-Ran 6 tests for test/ADRFModules.t.sol:ADRFModulesTest
-[PASS] test_constructorChecksModules() (gas: 3591371)
-[PASS] test_everyInterfaceFunctionIsServed() (gas: 238407)
-[PASS] test_modulesRefuseDirectCalls() (gas: 96393)
-[PASS] test_noEtherAccepted() (gas: 28295)
-[PASS] test_routedCallsLogUnderTheRegistryAndPassRevertsThrough() (gas: 931100)
-[PASS] test_unknownSelectorReverts() (gas: 17125)
-Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 5.12ms (1.98ms CPU time)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 9.12ms (6.89ms CPU time)
 
 Ran 7 tests for test/ADRFEvidenceFinality.t.sol:ADRFEvidenceFinalityTest
 [PASS] test_attestationsOnlyForBoundSubQuestionsOfAdmittedCases() (gas: 4873059)
@@ -188,7 +148,52 @@ Ran 7 tests for test/ADRFEvidenceFinality.t.sol:ADRFEvidenceFinalityTest
 [PASS] test_reviewRound_hasItsOwnTallyAndWindow() (gas: 1327651)
 [PASS] test_verifierUndetermined_isPendingUntilTheWindowCloses() (gas: 1217127)
 [PASS] test_windowClosedWithoutQuorum_isUndetermined_andFinal() (gas: 1214002)
-Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 6.78ms (4.12ms CPU time)
+Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 6.08ms (3.73ms CPU time)
+
+Ran 4 tests for test/ADRFVectors.t.sol:ADRFVectorsTest
+[PASS] test_identifiers() (gas: 30540)
+[PASS] test_interfaceIds() (gas: 52869)
+[PASS] test_keys() (gas: 42898)
+[PASS] test_policyIdFollowsTheAbiEncoding() (gas: 100902)
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 5.28ms (2.77ms CPU time)
+
+Ran 7 tests for test/ADRFFormalFlow.t.sol:ADRFFormalFlowTest
+[PASS] test_duplicateCharge_endToEnd() (gas: 1469680)
+[PASS] test_enactmentLog_authorityAndEffects() (gas: 1387609)
+[PASS] test_evidenceWindow() (gas: 861365)
+[PASS] test_formal_burdenRuleOnTimeout() (gas: 1009613)
+[PASS] test_formal_inputsMustMatchPinnedHash() (gas: 855209)
+[PASS] test_formal_notSustainedWhenVerifierSaysFalse() (gas: 2300564)
+[PASS] test_leadReportOpensNothing() (gas: 46633)
+Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 4.82ms (2.48ms CPU time)
+
+Ran 6 tests for test/ADRFGeneralization.t.sol:ADRFGeneralizationTest
+[PASS] test_actualVersion_isAFactEstablishedByEvidence_notAFilingPrerequisite() (gas: 1841051)
+[PASS] test_actualVersion_noQuorum_isNoDecision_notLiability() (gas: 1791419)
+[PASS] test_declaredVersionDiffersFromCommitted_isFormal() (gas: 1574745)
+[PASS] test_plainServiceAccounts_noAgentIdentityRequired() (gas: 1349531)
+[PASS] test_rulingScopeIsTheObject_notTheProvider() (gas: 2853241)
+[PASS] test_versionVerifier_undeterminedBeforeDelivery_andForOtherPropositions() (gas: 171746)
+Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 5.26ms (2.94ms CPU time)
+
+Ran 7 tests for test/ADRFJudgedFlow.t.sol:ADRFJudgedFlowTest
+[PASS] test_bridge_guards() (gas: 2024895)
+[PASS] test_judgment_expiredWhenNeverOpened() (gas: 1193185)
+[PASS] test_judgment_mustFitDecisionWindow() (gas: 71377)
+[PASS] test_quality_approvedByPanel_claimNotSustained() (gas: 2232774)
+[PASS] test_quality_blockedByPanel_claimSustained() (gas: 2454777)
+[PASS] test_quality_finalityByAdoption_isImportedAsSuch() (gas: 2323136)
+[PASS] test_quality_noDecision_keepsItsMeaning() (gas: 2229077)
+Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 6.28ms (4.02ms CPU time)
+
+Ran 6 tests for test/ADRFModules.t.sol:ADRFModulesTest
+[PASS] test_constructorChecksModules() (gas: 3591371)
+[PASS] test_everyInterfaceFunctionIsServed() (gas: 238407)
+[PASS] test_modulesRefuseDirectCalls() (gas: 96393)
+[PASS] test_noEtherAccepted() (gas: 28295)
+[PASS] test_routedCallsLogUnderTheRegistryAndPassRevertsThrough() (gas: 931100)
+[PASS] test_unknownSelectorReverts() (gas: 17125)
+Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 3.49ms (1.28ms CPU time)
 
 Ran 7 tests for test/ADRFNormRevisions.t.sol:ADRFNormRevisionsTest
 [PASS] test_amendmentCannotRefreshOldFilingWindow() (gas: 112765)
@@ -198,7 +203,7 @@ Ran 7 tests for test/ADRFNormRevisions.t.sol:ADRFNormRevisionsTest
 [PASS] test_newEventUsesNewNormAndCannotBorrowOldNorm() (gas: 1733632)
 [PASS] test_objectVersionCannotBeReplacedWhileRetainingOldEvent() (gas: 98526)
 [PASS] test_oldEventStillAdmittedUnderOriginalNormAfterAmendment() (gas: 859088)
-Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 6.35ms (3.05ms CPU time)
+Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 4.50ms (2.14ms CPU time)
 
 Ran 20 tests for test/ADRFExpiry.t.sol:ADRFExpiryTest
 [PASS] test_callerCannotStarveTheRuleIntoTimeout() (gas: 61443030)
@@ -221,9 +226,9 @@ Ran 20 tests for test/ADRFExpiry.t.sol:ADRFExpiryTest
 [PASS] test_ruleThatAppliesSilenceDuringAResolution_isRefused() (gas: 2100110)
 [PASS] test_ruleThatRecordsItsOwnFindingDuringAResolution_isRefused() (gas: 2256205)
 [PASS] test_unresolvedPremise_expiryRecordsTimeout() (gas: 1363805)
-Suite result: ok. 20 passed; 0 failed; 0 skipped; finished in 134.53ms (147.48ms CPU time)
+Suite result: ok. 20 passed; 0 failed; 0 skipped; finished in 98.92ms (106.96ms CPU time)
 
-Ran 18 test suites in 311.83ms (483.69ms CPU time): 147 tests passed, 0 failed, 0 skipped (147 total tests)
+Ran 19 test suites in 247.43ms (410.20ms CPU time): 147 tests passed, 0 failed, 2 skipped (149 total tests)
 
 ## Tools
 
@@ -270,3 +275,5 @@ With revision 9 every one of these calls writes one record: closure `TIMEOUT` af
 One existing test changed: in `test/ADRFExpiry.t.sol` the rule that applied the silence rule from inside the expiry read became the expiry of an unanswered optimistic round, which applies the silence rule itself and reads no rule (`expectCall` with a count of zero), so the call back has nothing to enter; the call back from inside a resolution is still refused with `ADRF_ReentrantChange`. Three existing tests now hold through the forced `TIMEOUT`, since `enforceDeadline` closes an `Admitted` case through the ordinary round decision: `enforceDeadline` reading the rule for a missing finding, the judged case whose judgment was never opened, and the review round still undecided at the hard deadline.
 
 The new and changed tests were run against eight mutants of the decision module, and each was caught: closures after the hard deadline not forced to `TIMEOUT` (ten tests fail, the three existing ones above among them); the revision-8 `enforceDeadline` (six); `expireDecision` without the silence rule (three), and no silence rule at any expiry (the same three); `RoundDecided` logging an instant already past (the log test); `TIMEOUT` from the hard deadline itself (the boundary test); `enforceDeadline` closing without logging the round (six); and the revision-8 module (nine: every new test but the answered round, which holds in revision 8 as well, and the changed expiry test).
+
+After the revision, `test/ADRFPanelScaleIsolated.t.sol` (2 tests) was contributed on the thread (ai-dispute-resolution#3), as the revision-8 reply had invited. It repeats the panel-scale expiry of `ADRFPanelScale.t.sol` — a quorum of 151 in a panel of 301 that nobody resolved — with real transaction boundaries instead of `vm.cool`: under `forge test --isolate` every top-level call of the test is its own transaction, a probe confirms that the rule's tally starts cold, and the expiry, sent alone with 10,000,000 gas or from a contract that first warms the tally through `tallyOf` in the same transaction, records the panel's `FALSE` with the rule as acceptor, and round 1 is `Sustained`, either way. Without isolation the whole test is one transaction, the tally is already warm, and both tests skip rather than pass unchecked. `forge test --isolate` runs the whole suite, 149 tests, all passing under Foundry 1.5.1 and 1.7.1; a default run passes 147 and skips these two.

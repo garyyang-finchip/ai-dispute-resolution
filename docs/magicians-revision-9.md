@@ -1,6 +1,6 @@
 # Revision 9 note (reply for the Magicians thread)
 
-*Reply to post 30 of topic 30121 (Zealynx: from one second after the hard deadline `expireDecision` and `enforceDeadline` are both open on a review round that ended at the hard deadline and close it differently — `Final` with closure `NONE` through the first, `Expired` with `TIMEOUT` through the second under `REQUIRE_FRESH_DECISION` and a `NO_DECISION` burden — and so do `decide` and `finalize` against `enforceDeadline`; the proposal: record `TIMEOUT` for any closure made after `hardDeadline`). Plain text for the forum; the links are the update pull request and the companion repository.*
+*Reply to post 30 of topic 30121 (Zealynx: from one second after the hard deadline `expireDecision` and `enforceDeadline` are both open on a review round that ended at the hard deadline and close it differently — `Final` with closure `NONE` through the first, `Expired` with `TIMEOUT` through the second under `REQUIRE_FRESH_DECISION` and a `NO_DECISION` burden — and so do `decide` and `finalize` against `enforceDeadline`; the proposal: record `TIMEOUT` for any closure made after `hardDeadline`). Plain text for the forum; the links are the update pull request and the companion repository. Posted as post 31 on 2026-12-04.*
 
 ---
 
@@ -16,6 +16,6 @@ Sections 7, 8.6, 9.1 and 9.4, the Rationale and Security Considerations change, 
 
 The pull request with the isolated test, ai-dispute-resolution#3, is merged, thanks: under `forge test --isolate` it checks with real transaction boundaries what `vm.cool` emulates in `ADRFPanelScale.t.sol`, and a default run skips it.
 
-Revision 9 goes in as an update pull request: https://github.com/ethereum/ERCs/pull/NNNN.
+Revision 9 goes in as an update pull request: https://github.com/ethereum/ERCs/pull/2302.
 
 Repository: https://github.com/garyyang-finchip/ai-dispute-resolution
